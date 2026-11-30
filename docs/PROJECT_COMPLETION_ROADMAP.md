@@ -949,3 +949,47 @@ The GitHub connector can resolve the branch ref to the exact commit and fetch co
 2. Run the focused Quick Capture test and then the full serial regression suite.
 3. Continue isolating Editor autosave, Trash confirmation test teardown, Home saved-note stream and Stats navigation test issues without weakening assertions or removing safety confirmation.
 4. Continue the route-by-route UI/functionality and accessibility review; physical-device screenshot QA remains separate.
+
+
+## Scheduled implementation review — 2026-11-30
+
+Branch ref resolution: `feature/ultimate-all-in-one-mindvault` → `98a13cc2567d27ca06a1c83c3cc293e17f5555f9`. The branch is 40 commits ahead of its merge base `dc5711c57895a13efc445c883c1eccb7e5d327a4`; the default branch is not the target and was not modified.
+
+### Theme implementation and documentation reconciliation
+
+The current source already implements the requested four persisted presets; this review did not add duplicate theme code:
+- `AppThemePreset`: Light, Dark, AMOLED and Monochrome OLED.
+- `ThemePresetNotifier`: persists `theme_preset`, migrates `theme_mode` and `amoled_theme_enabled`, then removes the legacy keys.
+- Settings: one `Theme preset` dropdown. Monochrome OLED ignores the active accent while retaining the saved accent for other presets.
+- `test/app_theme_test.dart`: checks preset mapping/brightness, semantic foreground contrast, AMOLED black canvas/card separation, grayscale independence, borders and representative Material component foregrounds.
+- `test/theme_preset_provider_test.dart`: checks legacy migration, persistence and restoration.
+- `test/settings_screen_test.dart`: checks one selector, all four options, removal of old toggles and Monochrome OLED selection.
+
+The feature specification and UI audit already describe this implementation. Their theme inventory is aligned with source; the four-theme requirement is therefore present in code and source-level tests, not merely planned. However, test execution on this head is not verified, and bespoke hard-coded colors across every route still need a full audit.
+
+### Editor autosave investigation
+
+Current `EditorNotifier` loads the note asynchronously, debounces writes for 700 ms, serializes database writes with `_saveQueue`, and exposes `forceSave()`. Its synchronous `dispose()` cancels the debounce timer without awaiting a flush. The Editor screen has explicit force-save paths for navigation/exit and selected actions, so changing provider disposal alone could create unsafe asynchronous lifecycle behavior. The current widget test interleaves fake-clock pumps with `tester.runAsync` database reads; this synchronization pattern remains the first focused test-harness investigation. No production data-loss defect is established without reproducing a route/lifecycle path that bypasses save-before-exit.
+
+### Other regression state
+
+- Quick Capture's workflow test now waits for draft restoration and scrolls the lazy list to the save/edit control. This source change exists, but no successful focused/full regression execution is confirmed.
+- Trash permanent deletion still requires explicit confirmation; its hero row offset is accounted for in the list index. Preserve cancel semantics and linked-record cleanup tests.
+- Home saved-note stream and Stats navigation test failures remain open pending isolated reproduction.
+
+### CI evidence for this head
+
+The exact branch SHA was resolved, but the connected GitHub status endpoint returned no status contexts and the available commit-workflow-runs wrapper returned no push-triggered run records. Therefore Code Check, Regression Tests and Android APK Artifact have no verifiable run IDs/results for `98a13cc2567d27ca06a1c83c3cc293e17f5555f9` in this review. No older run or APK artifact is treated as evidence for this SHA.
+
+### Kotlin decision
+
+Flutter/Dart remains the shared UI/domain engine. No benchmark-supported Android-only workload has been established for this milestone, so no duplicate Kotlin engine or speculative MethodChannel was introduced.
+
+### Next actions
+
+1. Isolate Editor widget test timing and autosave completion without removing save-before-exit or weakening persisted title/body assertions.
+2. Run Quick Capture and Trash focused tests, then Home saved-note/Stats tests.
+3. Run the full serial regression suite and all three required workflows on one common latest SHA; inspect steps, full logs and APK metadata.
+4. Continue the 19-route UI interaction, accessibility, semantic color and responsive audit. Physical-device install and screenshot comparison remain separate QA.
+
+Project completion remains blocked. No release-ready, pixel-perfect or 100% claim is made.
