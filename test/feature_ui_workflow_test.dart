@@ -121,9 +121,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     await _pumpUntil(tester, () async {
-      final titleField = find.byKey(
-        const ValueKey('quick-capture-title'),
-      );
+      final titleField = find.byKey(const ValueKey('quick-capture-title'));
       return titleField.evaluate().isNotEmpty &&
           tester.widget<TextField>(titleField).enabled;
     });
