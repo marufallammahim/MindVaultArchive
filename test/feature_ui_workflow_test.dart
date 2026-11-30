@@ -123,7 +123,7 @@ void main() {
     await _pumpUntil(tester, () async {
       final titleField = find.byKey(const ValueKey('quick-capture-title'));
       return titleField.evaluate().isNotEmpty &&
-          tester.widget<TextField>(titleField).enabled;
+          tester.widget<TextField>(titleField).enabled == true;
     });
     await tester.enterText(find.byType(TextField).at(0), 'Continue editing');
     await tester.enterText(find.byType(TextField).at(1), 'Captured body');
