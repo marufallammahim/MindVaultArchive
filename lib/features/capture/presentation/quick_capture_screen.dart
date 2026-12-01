@@ -156,24 +156,25 @@ class _QuickCaptureScreenState extends ConsumerState<QuickCaptureScreen> {
     required String label,
     required String hint,
   }) {
+    final scheme = Theme.of(context).colorScheme;
     final outline = OutlineInputBorder(
       borderRadius: BorderRadius.circular(6),
-      borderSide: const BorderSide(color: AppTheme.ink, width: 2),
+      borderSide: BorderSide(color: scheme.outline, width: 2),
     );
     return InputDecoration(
       labelText: label,
       hintText: hint,
       filled: true,
-      fillColor: AppTheme.lightSurface,
-      labelStyle: const TextStyle(color: AppTheme.ink),
-      hintStyle: TextStyle(color: AppTheme.ink.withValues(alpha: 0.6)),
+      fillColor: scheme.surface,
+      labelStyle: TextStyle(color: scheme.onSurface),
+      hintStyle: TextStyle(color: scheme.onSurfaceVariant),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       border: outline,
       enabledBorder: outline,
       disabledBorder: outline,
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(6),
-        borderSide: const BorderSide(color: AppTheme.ink, width: 3),
+        borderSide: BorderSide(color: scheme.primary, width: 3),
       ),
     );
   }
@@ -209,7 +210,7 @@ class _QuickCaptureScreenState extends ConsumerState<QuickCaptureScreen> {
           ),
           const SizedBox(height: 18),
           NeoBrutalistPanel(
-            color: AppTheme.lightBackground,
+            color: Theme.of(context).colorScheme.surfaceContainerLow,
             padding: const EdgeInsets.all(14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -226,7 +227,7 @@ class _QuickCaptureScreenState extends ConsumerState<QuickCaptureScreen> {
                     hint: 'Give this thought a title…',
                   ),
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    color: AppTheme.ink,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.7,
                   ),
@@ -243,8 +244,10 @@ class _QuickCaptureScreenState extends ConsumerState<QuickCaptureScreen> {
                     label: 'Your idea',
                     hint: 'Capture an idea before it disappears…',
                   ),
-                  style: Theme.of(context).textTheme.bodyLarge
-                      ?.copyWith(color: AppTheme.ink, height: 1.45),
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurface,
+                    height: 1.45,
+                  ),
                   keyboardType: TextInputType.multiline,
                 ),
               ],
@@ -252,21 +255,21 @@ class _QuickCaptureScreenState extends ConsumerState<QuickCaptureScreen> {
           ),
           const SizedBox(height: 14),
           NeoBrutalistPanel(
-            color: AppTheme.tertiary,
+            color: Theme.of(context).colorScheme.tertiaryContainer,
             padding: const EdgeInsets.all(12),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(
                   _restoringDraft ? Icons.sync_rounded : Icons.save_outlined,
-                  color: AppTheme.ink,
+                  color: Theme.of(context).colorScheme.onTertiaryContainer,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     statusText,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppTheme.ink,
+                      color: Theme.of(context).colorScheme.onTertiaryContainer,
                       fontWeight: FontWeight.w600,
                       height: 1.35,
                     ),
