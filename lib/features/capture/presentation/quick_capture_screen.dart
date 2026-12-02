@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mindvault_archive/app/providers.dart';
-import 'package:mindvault_archive/app/theme.dart';
 import 'package:mindvault_archive/core/widgets/feature_hero.dart';
 import 'package:mindvault_archive/core/widgets/neo_brutalist_panel.dart';
 import 'package:shared_preferences/shared_preferences.dart';
