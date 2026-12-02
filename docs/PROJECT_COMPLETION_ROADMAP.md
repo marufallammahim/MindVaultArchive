@@ -993,3 +993,33 @@ Flutter/Dart remains the shared UI/domain engine. No benchmark-supported Android
 4. Continue the 19-route UI interaction, accessibility, semantic color and responsive audit. Physical-device install and screenshot comparison remain separate QA.
 
 Project completion remains blocked. No release-ready, pixel-perfect or 100% claim is made.
+
+
+## Scheduled CI repair — 2026-12-02
+
+### Exact source checkpoint inspected
+
+- Quick Capture theme-aware UI commit: `987db7d6040aaeba2ac4efef4ec190456846dfff`.
+- Required workflows were inspected on that exact SHA:
+  - Code Check run `46579015619`, job `142408589440`: formatting passed; `flutter analyze` failed on one actionable warning, an unused `app/theme.dart` import in `lib/features/capture/presentation/quick_capture_screen.dart:5`.
+  - Regression run `46579015676`, job `142408589216`: cancelled. Before cancellation, Editor autosave hit a 10-minute timeout and a guarded-function conflict; Home saved-note rendering assertion failed; Stats dock timed out and caused a subsequent test-binding `!inTest` assertion. Quick Capture's two tests passed before cancellation (the canonical editor-route test was among the passing tests in this run).
+  - Android APK run `46579015236`, job `142408587378`: PASS. `assembleDebug`, APK non-empty check, SHA-256 manifest, build metadata (`installable=true`) and artifact upload all succeeded.
+- APK artifact: ID `15453354891`, name `MindVaultArchive-debug-303-987db7d6040aaeba2ac4efef4ec190456846dfff`, 100,767,814 bytes, ZIP digest `41444e839deabce625ea20a9e205e42799e7ba7e6d5f548d75eb8322f415d60e`, expiry 2026-12-31. This is the artifact ZIP digest, not a separately computed APK digest. No physical-device install test was performed.
+
+### Safe analyzer repair
+
+- Removed only the unused `package:mindvault_archive/app/theme.dart` import from `lib/features/capture/presentation/quick_capture_screen.dart`.
+- Change committed as `108adad550a5316a7f88b4d3c5671cd666d3afcd`; no behavior or tests were changed.
+- This new commit must receive fresh Code Check, Regression Tests and APK runs; the preceding SHA's results do not validate it.
+
+### Regression repair priorities
+
+1. Isolate Editor autosave test's fake-clock pump / `runAsync` database-read interaction. Preserve title/body persistence assertions and production save-before-exit behavior.
+2. Reproduce Home seeded-note visibility independently; inspect stream/provider subscription and seed timing before changing production code.
+3. Isolate Stats dock navigation timeout and ensure test teardown cannot continue with a still-running widget test.
+4. Keep Quick Capture draft restoration and save flow tests; do not remove loading guards.
+5. Run focused tests and then the complete serial suite. Regression is not passing until the full command completes successfully.
+
+The source branch reference is readable, but the available GitHub connector does not expose a direct branch-ref SHA endpoint; its branch search only returns branch names, commit search index is stale, and the commit-workflow-runs wrapper filters to PR-triggered runs. The known source commit and its workflow head SHA above are exact; do not infer that no later commit exists from empty status contexts. Re-resolve the head before the next write.
+
+Project remains incomplete: full regression, route-by-route interaction/accessibility QA, custom-color review, warning resolution and physical-device screenshots/install remain outstanding. External integrations remain partial/not implemented until real provider/platform capability and explicit consent exist.
