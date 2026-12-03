@@ -1023,3 +1023,39 @@ Project completion remains blocked. No release-ready, pixel-perfect or 100% clai
 The source branch reference is readable, but the available GitHub connector does not expose a direct branch-ref SHA endpoint; its branch search only returns branch names, commit search index is stale, and the commit-workflow-runs wrapper filters to PR-triggered runs. The known source commit and its workflow head SHA above are exact; do not infer that no later commit exists from empty status contexts. Re-resolve the head before the next write.
 
 Project remains incomplete: full regression, route-by-route interaction/accessibility QA, custom-color review, warning resolution and physical-device screenshots/install remain outstanding. External integrations remain partial/not implemented until real provider/platform capability and explicit consent exist.
+
+
+## Scheduled regression repair — 2026-12-03
+
+### Exact branch head and required workflow evidence
+
+Resolved branch head before this repair: `8eceaca9a2f1edce9bff32d073f2d111a8dec011`. The exact-SHA push-triggered runs were fetched directly from GitHub Actions:
+
+- Code Check: run `46813203374`, job `143228336884` — SUCCESS. Dependency resolution, Drift/Riverpod generation, generated-source checks, Dart formatting and static analysis all passed.
+- Regression Tests: run `46813203324`, job `143228336073` — CANCELLED. Dependency/generation/format gates passed; full Flutter tests did not complete.
+- Android APK Artifact: run `46813203352`, job `143228338127` — SUCCESS. Debug APK build, non-empty check, SHA-256 manifest, build metadata and artifact upload passed.
+- APK artifact ID `15572500287`, name `MindVaultArchive-debug-306-8eceaca9a2f1edce9bff32d073f2d111a8dec011`, size 100,768,150 bytes, artifact ZIP digest `sha256:759234f910df74b64ca6d528f10631d2c72f6078ae4f36204d3e73108b8760ad`, expires 2027-01-01. Metadata says `installable=true`; no device install test was run. Digest is for the uploaded ZIP artifact, not a separately verified APK file.
+
+### Regression log root causes confirmed
+
+The regression job log showed 62 passing tests and 9 failures before cancellation:
+
+- Trash cancellation test attempted to tap a popup menu item before its route transition finished. The hit-test result included `RenderIgnorePointer`; the subsequent confirmation dialog was therefore never opened. This is a test synchronization defect, not evidence that production deletion confirmation is absent.
+- Editor autosave widget test repeatedly mixed 50 ms fake-clock pumps with `tester.runAsync` database queries while waiting for a 700 ms debounce. It timed out after 10 minutes; teardown then surfaced a guarded-pump conflict. Production provider still serializes writes and exposes save-before-exit. No production data-loss defect was established by this log.
+- Home saved-note test failed to render its seeded note across the tested phone layouts. The route's default query filters active, non-archived, non-deleted notes and uses a Drift watch stream. The isolated cause is not yet established; do not weaken the assertion or change query semantics without reproduction.
+- Stats dock navigation test also timed out; it requires isolated route/widget reproduction.
+- The run was cancelled after these failures and did not finish the full suite.
+
+### Safe test-harness corrections committed
+
+- `test/editor_screen_test.dart`: advance the fake clock once beyond the provider's 700 ms debounce, then perform one real async database read. This removes repeated pump/runAsync polling while preserving exact persisted title/body assertions.
+- `test/trash_screen_test.dart`: wait for popup-menu transition completion with `pumpAndSettle` before selecting Restore/Delete forever; wait for dialog transitions before checking confirmation/cancel outcomes. Permanent-delete confirmation and linked-record assertions remain intact.
+- Editor test commit: `72ef257e5095c6dbe801e6769b8451724bb05900`.
+- Trash test commit: `a8e56f02ec0f4eec4eee0ef63cfaa8f3c9ce25e3`.
+- No production code, user data, secrets, or main-branch content changed by these test-only repairs.
+
+### Validation still required
+
+These test changes have not yet been executed by CI. The next source/doc head must receive all three workflows on the same exact SHA. Focus the next regression investigation on Home saved-note stream setup and Stats navigation timeout. Preserve all assertions, note deletion confirmation, save-before-exit and local persistence semantics.
+
+Project remains incomplete: all-route interaction/accessibility acceptance, complete regression, current-head APK validation, custom hard-coded color audit and physical-device screenshot/install QA remain outstanding. External AI/cloud, collaboration, OCR, biometrics, encryption and scheduled productivity features remain partial/not implemented until real providers/platform behavior and explicit privacy consent exist. Flutter/Dart remains the app and domain engine; no benchmark-backed need for a duplicate Kotlin engine or speculative MethodChannel has been established.
