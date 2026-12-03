@@ -1059,3 +1059,43 @@ The regression job log showed 62 passing tests and 9 failures before cancellatio
 These test changes have not yet been executed by CI. The next source/doc head must receive all three workflows on the same exact SHA. Focus the next regression investigation on Home saved-note stream setup and Stats navigation timeout. Preserve all assertions, note deletion confirmation, save-before-exit and local persistence semantics.
 
 Project remains incomplete: all-route interaction/accessibility acceptance, complete regression, current-head APK validation, custom hard-coded color audit and physical-device screenshot/install QA remain outstanding. External AI/cloud, collaboration, OCR, biometrics, encryption and scheduled productivity features remain partial/not implemented until real providers/platform behavior and explicit privacy consent exist. Flutter/Dart remains the app and domain engine; no benchmark-backed need for a duplicate Kotlin engine or speculative MethodChannel has been established.
+
+
+## Exact-head CI and widget-harness repair — 2026-12-03
+
+### Verified branch and CI at reviewed head
+
+Branch ref resolved directly to `f4d7372a56c6552620e58aac3e4d86e721396f01`. The exact push-triggered runs for that SHA were queried from the Actions API:
+
+- Code Check run `47038848352`, job `144021901802` — SUCCESS. Every setup, dependency, Drift/Riverpod generation, generated-source verification, Dart format and static-analysis step completed successfully.
+- Regression Tests run `47038848119`, job `144021898553` — FAILURE. Setup, dependency resolution, source generation and formatting passed; `flutter test --concurrency=1` failed.
+- Android APK Artifact run `47038848206`, job `144021812629` — SUCCESS. APK build, APK existence/metadata/checksum and artifact upload steps all completed.
+- APK artifact `15686597405`, `MindVaultArchive-debug-309-f4d7372a56c6552620e58aac3e4d86e721396f01`, 100,768,152 bytes, digest `sha256:f9669b7a8aebb887e5c34db236059b03f7637bef26b150d1fe41e5e4a0f06c1b`, expires 2027-01-02. This digest is the ZIP artifact digest; no physical install was performed.
+
+### Regression failure details
+
+The full log for job `144021898553` reached 68 passes and 11 failures before exiting nonzero. Confirmed failures include:
+
+- About screen privacy-copy assertion expected the complete sentence as one exact text node, while Flutter exposed no exact match. The production source contains the privacy statement. Test was changed to assert the distinctive sentence prefix with `find.textContaining`; production copy was not changed.
+- Quick Capture workflow tests used a polling helper that called `tester.pump` and then awaited conditions which themselves called `tester.runAsync` for database/plugin reads. The route-save test timed out after 10 minutes; subsequent tests reported guarded-pump conflicts at helper line 24. This polluted several following Quick Capture, Tags and Tasks tests.
+- The Quick Capture production code keeps its draft-restoration save guard. No production behavior was weakened.
+- Earlier in the same suite, Home Stats navigation ended with a Flutter binding `!inTest` assertion. Home saved-note/Stats route behavior still needs isolated reproduction.
+- Drift emitted its multiple-AppDatabase warning during full backup tests. Source/executor lifecycle remains to be traced; do not silence this warning without confirming independent executors and close order.
+
+### Test-only changes made after the failed run
+
+- `test/feature_ui_workflow_test.dart` blob before edit: `944cd9f00cad8bc64d5ae8abe53568b9f373c9f6`. Replaced async database/plugin polling inside the repeated widget-pump helper with synchronous UI predicates. Quick Capture save waits for its local-success snackbar; route navigation waits for the EditorScreen; Tags/Tasks wait for visible stream updates before a single persistence read. Draft-remount test explicitly waits for SharedPreferences writes using `tester.runAsync` before unmounting and verifies restored controls after remount. Persistence assertions remain.
+- `test/about_screen_test.dart` blob before edit: `a5b3b9e39fd3849d43287aa4087b831893709dd4`. Privacy copy assertion now tolerates text-node wrapping without weakening the required local-privacy statement.
+- Test-only commit sequence: `707b201fcdf3d4dd590bff0dcfab0153708b7a5e`, then `453946223da54ec7cec514b5d59873cbc3bc1cc9`.
+- No production source, database schema, user data, secrets or main branch was modified.
+
+### Validation on the new latest SHA
+
+The current branch head is `453946223da54ec7cec514b5d59873cbc3bc1cc9`. New exact-head push runs were observed:
+- Code Check `47059783436` — pending at last query.
+- Regression Tests — pending at last query.
+- Android APK Artifact `47059783450` — pending at last query.
+
+These pending runs are not validation. Fetch their final job steps/logs and artifacts before recording success. If any workflow auto-formats and commits, resolve the branch head again and validate that new SHA.
+
+Project remains incomplete. Home Stats navigation, all remaining regression failures, Drift executor lifecycle, full route-by-route interaction/accessibility review, Android/Kotlin warning remediation, and physical-device screenshot/install QA remain open. External sync/collaboration/AI/OCR/biometrics/calendar/reminders/recurrence/habits remain not implemented or blocked pending real provider/platform capability and privacy design.
