@@ -29,8 +29,7 @@ Future<List<Note>> _readNotes(
 
 Future<void> _openTrashActions(WidgetTester tester) async {
   await tester.tap(find.byTooltip('Trash actions'));
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 100));
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -89,6 +88,7 @@ void main() {
     expect(find.text('Restore me'), findsOneWidget);
     await _openTrashActions(tester);
     await tester.tap(find.text('Restore'));
+    await tester.pumpAndSettle();
     await _pumpUntil(tester, () async {
       final notes = await _readNotes(tester, database);
       return notes.single.isDeleted == false;
@@ -127,14 +127,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     await _openTrashActions(tester);
-    await tester.tap(find.text('Delete forever'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.text('Delete forever').last);
+    await tester.pumpAndSettle();
     expect(find.text('Delete permanently?'), findsOneWidget);
 
     await tester.tap(find.text('Keep note'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
 
     final notes = await _readNotes(tester, database);
     expect(notes, hasLength(1));
@@ -190,10 +188,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     await _openTrashActions(tester);
-    await tester.tap(find.text('Delete forever'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.text('Delete forever').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Delete forever'));
+    await tester.pumpAndSettle();
     await _pumpUntil(tester, () async {
       final notes = await _readNotes(tester, database);
       return notes.isEmpty;
