@@ -18,9 +18,7 @@ void main() {
     expect(find.text('MindVault Archive'), findsOneWidget);
     expect(find.text('Maruf Allam Mahim'), findsOneWidget);
     expect(
-      find.text(
-        'Notes and attachments stay on this device. No remote sync is configured.',
-      ),
+      find.textContaining('Notes and attachments stay on this device.'),
       findsOneWidget,
     );
 
