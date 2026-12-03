@@ -44,24 +44,17 @@ void main() {
 
     await tester.enterText(find.byType(TextField).at(0), 'Typed title');
     await tester.enterText(find.byType(TextField).at(1), 'Typed body content');
-    for (var attempt = 0; attempt < 30; attempt++) {
-      await tester.pump(const Duration(milliseconds: 50));
-      final note = await tester.runAsync(() async {
-        final query = database.select(database.notes)
-          ..where((item) => item.id.equals('editor-note'));
-        return query.getSingle();
-      });
-      if (note?.title == 'Typed title' &&
-          note?.documentContent == 'Typed body content') {
-        break;
-      }
-    }
 
+    // Advance past the provider's 700 ms debounce in one deterministic step.
+    // Query only after the timer has fired; repeatedly mixing fake-clock pumps
+    // with runAsync database reads can leave WidgetTester guards outstanding.
+    await tester.pump(const Duration(milliseconds: 750));
     final saved = await tester.runAsync(() async {
       final query = database.select(database.notes)
         ..where((item) => item.id.equals('editor-note'));
       return query.getSingle();
     });
+
     expect(saved?.title, 'Typed title');
     expect(saved?.documentContent, 'Typed body content');
     expect(tester.takeException(), isNull);
