@@ -15,14 +15,14 @@ import 'package:mindvault_archive/features/tasks/presentation/tasks_screen.dart'
 
 Future<void> _pumpUntil(
   WidgetTester tester,
-  Future<bool> Function() condition, {
+  bool Function() condition, {
   int attempts = 40,
 }) async {
   for (var attempt = 0; attempt < attempts; attempt++) {
-    // Advance the fake clock before awaiting database/plugin futures. This
-    // lets queued frame work and stream notifications make progress.
+    // Keep this predicate synchronous: runAsync database/plugin waits inside
+    // a polling loop can leave WidgetTester pump guards outstanding on timeout.
     await tester.pump(const Duration(milliseconds: 50));
-    if (await condition()) return;
+    if (condition()) return;
   }
   fail('Timed out waiting for the widget workflow to complete.');
 }
@@ -60,15 +60,10 @@ void main() {
       'Saved from widget test',
     );
     await tester.tap(find.text('Save'));
-    await _pumpUntil(tester, () async {
-      final notes =
-          await tester.runAsync(() => database.select(database.notes).get()) ??
-          <Note>[];
-      final preferences = await tester.runAsync(SharedPreferences.getInstance);
-      return notes.length == 1 &&
-          preferences?.getString('quick_capture_draft_title') == null &&
-          preferences?.getString('quick_capture_draft_content') == null;
-    });
+    await _pumpUntil(
+      tester,
+      () => find.text('Saved locally to your archive.').evaluate().isNotEmpty,
+    );
 
     final notes =
         await tester.runAsync(() => database.select(database.notes).get()) ??
@@ -120,7 +115,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    await _pumpUntil(tester, () async {
+    await _pumpUntil(tester, () {
       final titleField = find.byKey(const ValueKey('quick-capture-title'));
       return titleField.evaluate().isNotEmpty &&
           tester.widget<TextField>(titleField).enabled == true;
@@ -136,13 +131,10 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     await tester.tap(continueEditing);
-    await _pumpUntil(tester, () async {
-      final notes =
-          await tester.runAsync(() => database.select(database.notes).get()) ??
-          <Note>[];
-      return notes.length == 1 &&
-          find.text('Create a Note').evaluate().isNotEmpty;
-    });
+    await _pumpUntil(
+      tester,
+      () => find.byType(EditorScreen).evaluate().isNotEmpty,
+    );
     await tester.pump(const Duration(milliseconds: 250));
 
     expect(find.text('Create a Note'), findsOneWidget);
@@ -180,14 +172,31 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     await tester.enterText(find.byType(TextField).at(0), 'Recovered thought');
     await tester.enterText(find.byType(TextField).at(1), 'Draft body');
-    await tester.pump(const Duration(milliseconds: 50));
+    final draftPersisted = await tester.runAsync(() async {
+      for (var attempt = 0; attempt < 20; attempt++) {
+        final preferences = await SharedPreferences.getInstance();
+        if (preferences.getString('quick_capture_draft_title') ==
+                'Recovered thought' &&
+            preferences.getString('quick_capture_draft_content') ==
+                'Draft body') {
+          return true;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 25));
+      }
+      return false;
+    });
+    expect(draftPersisted, isTrue);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 1));
     await tester.pumpWidget(buildCapture());
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+    await _pumpUntil(tester, () {
+      final title = find.byKey(const ValueKey('quick-capture-title'));
+      return title.evaluate().isNotEmpty &&
+          tester.widget<TextField>(title).enabled == true;
+    });
 
     expect(find.text('Recovered thought'), findsOneWidget);
     expect(find.text('Draft body'), findsOneWidget);
@@ -272,12 +281,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 150));
     await tester.enterText(find.byType(TextField), 'Research');
     await tester.tap(find.text('Save'));
-    await _pumpUntil(tester, () async {
-      final tags = await tester.runAsync(
-        () => database.select(database.tags).get(),
-      );
-      return tags?.length == 1;
-    });
+    await _pumpUntil(
+      tester,
+      () => find.text('Research').evaluate().isNotEmpty,
+    );
 
     await tester.pump();
     final tags =
@@ -315,12 +322,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 150));
     await tester.enterText(find.byType(TextField).first, 'Test task');
     await tester.tap(find.text('Save'));
-    await _pumpUntil(tester, () async {
-      final tasks = await tester.runAsync(
-        () => database.select(database.tasks).get(),
-      );
-      return tasks?.length == 1;
-    });
+    await _pumpUntil(
+      tester,
+      () => find.text('Test task').evaluate().isNotEmpty,
+    );
 
     await tester.pump();
     final tasks =
@@ -337,22 +342,17 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'Updated task');
     await tester.enterText(find.byType(TextField).at(1), 'Updated details');
     await tester.tap(find.text('Save'));
-    await _pumpUntil(tester, () async {
-      final updated = await tester.runAsync(
-        () => database.select(database.tasks).getSingle(),
-      );
-      return updated != null &&
-          updated.title == 'Updated task' &&
-          updated.details == 'Updated details';
-    });
+    await _pumpUntil(
+      tester,
+      () => find.text('Updated task').evaluate().isNotEmpty,
+    );
 
     await tester.tap(find.byTooltip('Mark complete'));
-    await _pumpUntil(tester, () async {
-      final updated = await tester.runAsync(
-        () => database.select(database.tasks).getSingle(),
-      );
-      return updated?.isCompleted == true;
-    });
+    await tester.pumpAndSettle();
+    final completed = await tester.runAsync(
+      () => database.select(database.tasks).getSingle(),
+    );
+    expect(completed?.isCompleted, isTrue);
     await tester.tap(find.text('Done'));
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('Updated task'), findsOneWidget);
