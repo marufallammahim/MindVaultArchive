@@ -1099,3 +1099,54 @@ The current branch head is `453946223da54ec7cec514b5d59873cbc3bc1cc9`. New exact
 These pending runs are not validation. Fetch their final job steps/logs and artifacts before recording success. If any workflow auto-formats and commits, resolve the branch head again and validate that new SHA.
 
 Project remains incomplete. Home Stats navigation, all remaining regression failures, Drift executor lifecycle, full route-by-route interaction/accessibility review, Android/Kotlin warning remediation, and physical-device screenshot/install QA remain open. External sync/collaboration/AI/OCR/biometrics/calendar/reminders/recurrence/habits remain not implemented or blocked pending real provider/platform capability and privacy design.
+
+## Exact-head CI format gate diagnosis — 2026-12-04
+
+### Branch and workflow results
+
+Resolved branch `feature/ultimate-all-in-one-mindvault` to exact head
+`287aa60b9234b1433c8ccadf22b1a76930896866`. The three push-triggered workflows all checked out this same SHA:
+
+- Code Check run `47059873849`, job `144092535622` — FAILURE at
+  `Verify Dart formatting`; analyzer was skipped.
+- Regression Tests run `47059873931`, job `144092518210` — FAILURE at
+  `Verify Dart formatting`; all Flutter tests were skipped.
+- Android APK Artifact run `47059873957`, job `144092433234` — FAILURE at
+  `Verify generated sources and Dart formatting`; APK build, metadata and
+  artifact upload were skipped.
+
+Dependency resolution and Drift/Riverpod generation succeeded in all jobs.
+Generated `lib/core/database/database.g.dart` was normalized successfully.
+The remaining format command reported only
+`test/feature_ui_workflow_test.dart` as changed. This is the direct common
+failure; it is not an analyzer, regression assertion, or Android compilation
+failure. The test file's blob at this head is
+`18cc61b71dd209c8a59dcc7a9ae847affae35120`.
+
+The exact workflow definitions were inspected:
+`.github/workflows/android-ci.yml`,
+`.github/workflows/code-quality.yml`, and the Android artifact workflow.
+The gate is `dart format --output=none --set-exit-if-changed lib test`.
+No formatter or test behavior was weakened.
+
+### Warnings observed
+
+Drift/Riverpod generation warns that resolved analyzer language version is
+3.4.0 while Flutter 3.50.0 ships Dart language version 3.14.0. The dependency
+solver reports 67 packages with newer versions outside current constraints.
+Do not blindly upgrade the analyzer or all dependencies: inspect generator
+compatibility and lockfile impact first.
+
+### Next safe action
+
+Fetch the current branch head and current blob for
+`test/feature_ui_workflow_test.dart`, apply the Dart 3.14 formatter to that
+file only, and commit only the formatter output. Then verify the branch head
+and run all three workflows on the resulting exact SHA. Only after the format
+gate passes can analyzer and the full serial regression suite provide new
+evidence. Preserve every Quick Capture, Tags and Tasks persistence assertion.
+
+No application source, database migration, user data, secret, or main-branch
+content was changed in this diagnosis. Release acceptance remains blocked by
+the unexecuted tests, incomplete route-by-route QA and physical-device install
+and screenshot validation.
