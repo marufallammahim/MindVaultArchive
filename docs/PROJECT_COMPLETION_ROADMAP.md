@@ -1150,3 +1150,19 @@ No application source, database migration, user data, secret, or main-branch
 content was changed in this diagnosis. Release acceptance remains blocked by
 the unexecuted tests, incomplete route-by-route QA and physical-device install
 and screenshot validation.
+
+
+## Exact-head validation — 2026-12-04
+
+- Verified target branch ref directly: `feature/ultimate-all-in-one-mindvault`.
+- Exact head SHA: `1a1f4b5617c9735a8d6f428a0dbd8786f190bb6a` (commit message: `docs: diagnose exact-head formatting gate failure`; parent `287aa60b9234b1433c8ccadf22b1a76930896866`).
+- Push-triggered workflows for this exact SHA:
+  - Code Check run `47263883730`: **FAIL** at Dart formatting step. Drift/Riverpod generation succeeded; generated database binding normalization succeeded; formatting check reported `Changed test/feature_ui_workflow_test.dart` and exited 1. Static analysis was skipped, not passed.
+  - Regression Tests run `47263883923`: **FAIL** at the same formatting gate. Test execution was skipped, not passed.
+  - Android APK Artifact run `47263883697`: **FAIL** at combined generated-source/formatting gate. APK build, metadata verification and upload were skipped.
+- All three runs checked out the same exact SHA. No artifact was produced for this SHA.
+- Current `test/feature_ui_workflow_test.dart` blob SHA is `18cc61b71dd209c8a59dcc7a9ae847affae35120`; it is unchanged from parent `287aa60`. The formatter still reports this file as changed. The workflow also reformats generated `lib/core/database/database.g.dart` before checking the source diff; that normalization succeeds, while the remaining formatter delta is in the test file.
+- Current generator warning: `riverpod_generator 2.3.10` resolves analyzer language version 3.4.0 against Dart SDK language version 3.14.0. Generation completes, but compatibility warning remains. Do not add an analyzer override without checking generator/analyzer compatibility.
+- Dependency resolution reports 70 packages with newer versions incompatible with current constraints; no broad upgrade was attempted.
+- No source/test edit was made in this review because the formatter's exact output is not available in the connected runtime (no Dart/Flutter SDK). A hand-guessed formatting edit would risk repeated failed commits. Next safe action: run `dart format test/feature_ui_workflow_test.dart` using Flutter 3.50.0/Dart 3.14.0, commit only its formatter-produced diff on this branch, then re-read the branch head and validate all three workflows on that new SHA.
+- Existing roadmap inventory remains: local notes/search/tasks/tags/categories/templates/drawing/backup/revisions are implemented to the extents described in `docs/FEATURE_SPECIFICATION.md`; Protector is an app access gate, not encryption; cloud sync/collaboration/AI/OCR/biometrics/calendar/reminders/recurrence/habits remain not implemented or externally blocked. All 19 routed screens have been enumerated, but per-screen runtime/accessibility/device QA is incomplete. Physical-device QA and screenshot comparison remain outstanding.
