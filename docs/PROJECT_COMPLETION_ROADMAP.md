@@ -1166,3 +1166,34 @@ and screenshot validation.
 - Dependency resolution reports 70 packages with newer versions incompatible with current constraints; no broad upgrade was attempted.
 - No source/test edit was made in this review because the formatter's exact output is not available in the connected runtime (no Dart/Flutter SDK). A hand-guessed formatting edit would risk repeated failed commits. Next safe action: run `dart format test/feature_ui_workflow_test.dart` using Flutter 3.50.0/Dart 3.14.0, commit only its formatter-produced diff on this branch, then re-read the branch head and validate all three workflows on that new SHA.
 - Existing roadmap inventory remains: local notes/search/tasks/tags/categories/templates/drawing/backup/revisions are implemented to the extents described in `docs/FEATURE_SPECIFICATION.md`; Protector is an app access gate, not encryption; cloud sync/collaboration/AI/OCR/biometrics/calendar/reminders/recurrence/habits remain not implemented or externally blocked. All 19 routed screens have been enumerated, but per-screen runtime/accessibility/device QA is incomplete. Physical-device QA and screenshot comparison remain outstanding.
+
+
+## Scheduled CI investigation — 2026-12-05
+
+### Exact branch head and required workflow outcomes
+
+- Branch head resolved from the branch commit listing: `6706019a476287094fc567c811bf9cfcf2f39097` (parent `1a1f4b5617c9735a8d6f428a0dbd8786f190bb6a`).
+- Push-triggered workflows all checked out that exact SHA:
+  - Code Check run `47291550108`, job `144900912218`: **FAIL** at `Verify Dart formatting`; static analysis skipped.
+  - Regression Tests run `47291550030`, job `144900912208`: **FAIL** at `Verify Dart formatting`; all Flutter tests skipped.
+  - Android APK Artifact run `47291550071`, job `144900911958`: **FAIL** at `Verify generated sources and Dart formatting`; APK build, metadata verification and artifact upload skipped.
+- Dependency resolution and Drift/Riverpod generation succeeded. CI formatted generated `lib/core/database/database.g.dart` in its temporary checkout, but `git diff --exit-code -- lib` passed; the remaining formatter gate failure is `test/feature_ui_workflow_test.dart`.
+- Exact job logs confirm `dart format --output=none --set-exit-if-changed lib test` reports only that test file as changed and exits 1. No analyzer, regression assertion or Android compiler failure was reached on this SHA.
+
+### Test and workflow source state
+
+- Current `test/feature_ui_workflow_test.dart` was fetched from the branch; its content is unchanged by this investigation. It contains several multiline expressions that Dart 3.14 formatter normalizes. Do not hand-edit guessed whitespace or weaken its persistence assertions.
+- Formatter workflow `.github/workflows/format-dart.yml` (blob `bf1623d33cab00733c9bbde1b861ac9b25b27615`) currently triggers on pushes to `main` and manual dispatch, not pushes to this feature branch. The connected GitHub actions tools do not expose a workflow-dispatch action, and this environment has no Dart/Flutter SDK. Therefore the exact formatter-produced diff cannot safely be generated in this run.
+- The workflow's action itself uses Flutter 3.50.0 and `dart format lib test`, but its current trigger does not provide an automatic feature-branch formatting route. Do not alter triggers without confirming the intended branch behavior and repository default-branch workflow availability.
+
+### Warning status
+
+- Riverpod generator warns that analyzer language version 3.4.0 may not fully support Dart SDK language version 3.14.0. Generation succeeds; dependency compatibility review remains open. No analyzer override or broad dependency upgrade was applied.
+- Pub reports 70 packages with newer versions outside current constraints; this is informational and is not a reason for an indiscriminate upgrade.
+- Drift multiple-AppDatabase lifecycle warning was not observed in the captured tail of these three jobs; its prior test warning remains open pending full regression execution.
+
+### Next safe action
+
+Run `dart format test/feature_ui_workflow_test.dart` with Flutter 3.50.0/Dart 3.14.0 in a trusted Dart-enabled checkout, inspect the exact diff, commit only formatter output on this branch, then resolve the new branch head and validate all three required workflows on that same SHA. The connected execution here cannot perform that formatter step, so no source/test edit is claimed.
+
+Project remains incomplete. Regression tests were skipped, no APK artifact was produced for this head, all-route interaction/accessibility acceptance and physical-device install/screenshot QA remain open, and external integrations remain not implemented/blocked as described above.
