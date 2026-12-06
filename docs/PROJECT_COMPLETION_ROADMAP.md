@@ -1197,3 +1197,31 @@ and screenshot validation.
 Run `dart format test/feature_ui_workflow_test.dart` with Flutter 3.50.0/Dart 3.14.0 in a trusted Dart-enabled checkout, inspect the exact diff, commit only formatter output on this branch, then resolve the new branch head and validate all three required workflows on that same SHA. The connected execution here cannot perform that formatter step, so no source/test edit is claimed.
 
 Project remains incomplete. Regression tests were skipped, no APK artifact was produced for this head, all-route interaction/accessibility acceptance and physical-device install/screenshot QA remain open, and external integrations remain not implemented/blocked as described above.
+
+
+## Scheduled validation — 2026-12-06
+
+### Exact branch head and required workflow outcomes
+
+- Branch ref directly resolved: `feature/ultimate-all-in-one-mindvault`.
+- Exact head at start of this run: `eece9bcffa186a2cabb6ac65c095efa3e6049933`, parent `6706019a476287094fc567c811bf9cfcf2f39097`.
+- Push-triggered workflows for this exact SHA:
+  - Code Check run `47495586742`, job `145597850910`: **FAIL** at `dart format --output=none --set-exit-if-changed lib test`; static analysis skipped.
+  - Regression Tests run `47495586756`, job `145597851056`: **FAIL** at the same formatting gate; all Flutter tests skipped.
+  - Android APK Artifact run `47495586807`, job `145597851258`: **FAIL** at combined generated-source/formatting verification; APK build, metadata verification and artifact upload skipped.
+- All three jobs checked out the same exact head. Dependency resolution and Drift/Riverpod generation succeeded in all jobs. CI's generated Drift normalization succeeds and `git diff --exit-code -- lib` passes; Dart formatter reports only `test/feature_ui_workflow_test.dart` changed and exits 1.
+- Current test file blob SHA: `18cc61b71dd209c8a59dcc7a9ae847affae35120`. The file was fetched and inspected in this run; no test or production source was modified.
+- The route source confirms 19 GoRouter destinations. Feature Specification and UI audit were re-read; their documented limitations remain: app lock is not encryption; semantic search/OCR, biometric unlock, reminders/recurrence/calendar/habits, cloud sync, collaboration and AI provider integration are not implemented or externally blocked. Device/screenshot QA remains incomplete.
+
+### Warning status
+
+- Riverpod generator emits analyzer compatibility warning: analyzer language version `3.4.0` versus SDK language version `3.14.0`; generation succeeds but compatibility remediation is open.
+- Drift multi-AppDatabase lifecycle warning has not been isolated because the regression suite is still blocked before test execution.
+- No APK artifact exists for this SHA. Previous SHA artifacts must not be represented as current.
+- The formatter workflow's branch trigger limitation and absence of a connected workflow-dispatch operation remain; the connected execution environment has no Dart/Flutter SDK. No hand-guessed formatting change was made.
+
+### Next safe action
+
+Run the exact formatter command using Flutter `3.50.0` / Dart `3.14.0` in a Dart-enabled checkout, inspect its produced diff, commit only that formatter output to this branch, then re-read the branch ref and require all three workflows to complete on the new identical SHA. Only after formatting passes can analyzer, regression tests and APK verification provide meaningful evidence.
+
+No source, schema, user data, secrets or main-branch changes were made in this run. Project completion remains blocked by the formatter gate, unexecuted regression suite, missing same-head APK artifact, incomplete per-screen acceptance and physical-device QA.
