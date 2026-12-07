@@ -281,10 +281,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 150));
     await tester.enterText(find.byType(TextField), 'Research');
     await tester.tap(find.text('Save'));
-    await _pumpUntil(
-      tester,
-      () => find.text('Research').evaluate().isNotEmpty,
-    );
+    await _pumpUntil(tester, () => find.text('Research').evaluate().isNotEmpty);
 
     await tester.pump();
     final tags =
