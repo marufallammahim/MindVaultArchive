@@ -1225,3 +1225,28 @@ Project remains incomplete. Regression tests were skipped, no APK artifact was p
 Run the exact formatter command using Flutter `3.50.0` / Dart `3.14.0` in a Dart-enabled checkout, inspect its produced diff, commit only that formatter output to this branch, then re-read the branch ref and require all three workflows to complete on the new identical SHA. Only after formatting passes can analyzer, regression tests and APK verification provide meaningful evidence.
 
 No source, schema, user data, secrets or main-branch changes were made in this run. Project completion remains blocked by the formatter gate, unexecuted regression suite, missing same-head APK artifact, incomplete per-screen acceptance and physical-device QA.
+
+
+## Scheduled validation — 2026-12-07
+
+### Exact branch-head findings
+
+- Branch head at start of this run: `c811e31af53400080e4ca2045a9e286e32a586d5` (parent `eece9bcffa186a2cabb6ac65c095efa3e6049933`). This supersedes the prior section's stale `eece9bc...` head reference for the latest run.
+- Exact-SHA push workflow runs on `c811e31...`:
+  - Code Check `47622041105`, job `145995072837`: **FAIL** at Dart formatting.
+  - Regression Tests `47622041096`, job `145995072709`: **FAIL** at Dart formatting; Flutter tests were skipped.
+  - Android APK Artifact `47622041099`, job `145995072647`: **FAIL** at generated-source/format verification; APK build, metadata and artifact upload were skipped.
+- All three jobs checked out the same SHA. Dependency resolution, Drift/Riverpod generation, generated Drift normalization and generated/dependency committed-file checks succeeded.
+- The failing command was `dart format --output=none --set-exit-if-changed lib test`. Each log identifies exactly one changed file: `test/feature_ui_workflow_test.dart`. It reports `Formatted 58 files (1 changed)`; no analyzer, test-suite or APK result can be inferred because those steps were skipped.
+- Test file blob at the inspected head: `18cc61b71dd209c8a59dcc7a9ae847affae35120`. The Editor provider, Quick Capture screen, router, database source, three project documents and test source were fetched at the exact head. No guessed formatter edits were made.
+- Formatter workflow configuration was safely changed in commit `3fee0c0d0668f334edbef0d76c5510b389a44d74` to include `feature/ultimate-all-in-one-mindvault` in its push trigger. Its formatter command and write scope remain unchanged (`dart format lib test`, commit only `lib test`). This lets the existing GitHub-hosted Flutter 3.50.0/Dart 3.14.0 runner produce the formatter output and commit it without manually guessing whitespace.
+- The formatter commit itself has no run recorded at inspection time. The new workflow should run against the current feature branch; because it checks out the branch name, it will format the current branch tip. The formatter's resulting bot commit must be treated as a new SHA and all three validation workflows must be checked again on that identical SHA.
+
+### Open warnings and acceptance
+
+- Riverpod generator analyzer-language compatibility warning remains open (generator language 3.4.0 versus SDK language 3.14.0); generation currently succeeds.
+- Drift multi-database lifecycle warning remains unverified because regression tests have not passed the formatting gate.
+- No APK artifact exists for `c811e31...`; do not reuse older artifact metadata as current.
+- Four persisted theme presets exist in source; complete custom-component contrast and physical-device checks remain open.
+- The repository still requires all-route interaction/accessibility acceptance, deterministic Editor/Home/Stats/Trash regression verification, full tests, same-SHA APK artifact and physical-device/screenshot QA. External integrations remain blocked/not implemented as specified above.
+
