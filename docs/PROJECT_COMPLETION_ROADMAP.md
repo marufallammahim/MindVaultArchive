@@ -1250,3 +1250,35 @@ No source, schema, user data, secrets or main-branch changes were made in this r
 - Four persisted theme presets exist in source; complete custom-component contrast and physical-device checks remain open.
 - The repository still requires all-route interaction/accessibility acceptance, deterministic Editor/Home/Stats/Trash regression verification, full tests, same-SHA APK artifact and physical-device/screenshot QA. External integrations remain blocked/not implemented as specified above.
 
+
+
+## Scheduled run — 2026-12-07: formatter commit and exact-head validation handoff
+
+### Branch state and formatter result
+
+- Direct branch-ref lookup confirms head `f2ffa7e13f25522351e1d14b6edb63f3921d45af`.
+- Recent commits:
+  - `3fee0c0d0668f334edbef0d76c5510b389a44d74`: enabled formatter workflow push trigger for this feature branch.
+  - `0d79a07c12b347de18aecf2fc1fcdd01a98cb28c`: documentation update which triggered formatting and downstream checks.
+  - `f2ffa7e13f25522351e1d14b6edb63f3921d45af`: formatter bot commit, message `style: format Dart source and tests`.
+- Formatter workflow run `47748893299` on `0d79a07...` completed SUCCESS. Its job `146396946363` completed dependency resolution, `dart format lib test`, and the formatting commit step successfully. The resulting branch head is `f2ffa7e...`.
+- The formatter commit was authored by github-actions[bot]. GitHub does not start additional push-triggered workflows for a commit created using the repository's default `GITHUB_TOKEN`; consequently no required workflow run currently exists for `f2ffa7e...`. The formatter result does not validate analyzer, regression tests or APK.
+
+### Downstream checks on the pre-format parent (not current-head validation)
+
+The push-triggered workflows started on `0d79a07...` before the formatter bot commit landed:
+- Code Check run `47748893257`, job `146396950707`: FAILURE at `Verify Dart formatting`; static analysis SKIPPED.
+- Regression Tests run `47748893319`, job `146396950755`: FAILURE at `Verify Dart formatting`; full Flutter test step SKIPPED.
+- Android APK Artifact run `47748893356`, job `146396945705`: FAILURE at `Verify generated sources and Dart formatting`; APK build, metadata verification and artifact upload SKIPPED.
+- All three checked out `0d79a07...`, not the formatter result `f2ffa7e...`. These failures are expected from the pre-format checkout and must not be represented as failures of the formatted source itself. They also do not constitute successful validation of the new head.
+- All setup, dependency resolution and Drift/Riverpod generation steps completed successfully. The formatter run itself completed successfully.
+
+### Current source and remaining validation
+
+- The formatted test file was fetched at `f2ffa7e...` (blob `117d9766f039e46e51d505668211157ce50ae9ad`). Its Quick Capture helper now uses synchronous widget predicates; save, editor navigation, draft restoration and database persistence assertions remain present.
+- Feature Specification and UI Functionality Audit were re-read at this exact head. They document local notes/tasks/search/organization/templates/drawing/archive/revision foundations, while app lock remains an access gate rather than encryption. Semantic search/OCR, biometrics, reminders/recurrence/calendar/habits, cloud sync, collaboration and AI are not implemented or externally blocked.
+- UI audit covers the routed screen inventory and prior shared visual pass, but all-route interaction/accessibility runtime QA and physical-device screenshot comparison remain incomplete.
+- Next validation must run all three required workflows against one identical SHA after the formatter commit. Since the formatter bot commit did not trigger them, a normal feature-branch push is needed to trigger the three existing push workflows. Do not call any of the parent SHA runs PASS.
+- Drift multi-AppDatabase lifecycle warning, Riverpod analyzer/Dart compatibility warning, Kotlin/Gradle warnings and full local-feature acceptance remain open. No broad dependency upgrade, production behavior change, schema migration or external provider integration was attempted in this run.
+
+Project completion remains unverified; physical-device QA is separately outstanding.
