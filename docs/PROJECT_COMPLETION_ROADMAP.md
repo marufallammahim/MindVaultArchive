@@ -1325,3 +1325,72 @@ Commits:
 - The three required workflows must be rechecked against the new branch head created by the targeted fixes and this roadmap update. Results from `cf90610...` do not validate later commits.
 
 Project remains incomplete and is not release-ready.
+
+
+## Scheduled run — 2026-12-08: exact-head regression and artifact verification
+
+### Exact branch head and workflow results
+
+- Branch ref directly resolved at start of this run: `b507c3f7774d9d2de82e645c031ac2b07b769a7d`; commit message: `docs: record exact-head CI and regression findings`.
+- Recent history includes the task dock layout correction, About test synchronization, and the current roadmap commit. No changes were made to main or any other branch.
+- Push-triggered workflows for this exact SHA:
+  - **Feature Branch - Code Check** run `47990096623`, job `147220037435`: **SUCCESS**. Checkout, Java/Flutter setup, native scaffolding, dependency resolution, Drift/Riverpod generation, generated-source verification, Dart formatting and `flutter analyze` all completed. Analyzer result: `No issues found!`.
+  - **Feature Branch - Regression Tests** run `47990096694`, job `147220031007`: **FAILURE**. Formatting and generated-source checks passed; `Run all Flutter tests` executed and ended with 71 passed / 8 failed.
+  - **Feature Branch - Android APK Artifact** run `47990096699`, job `147220024817`: **SUCCESS**. Debug APK built, metadata generated and artifact uploaded.
+  - Formatter run `47990096651`: **SUCCESS**.
+- All three required workflows checked out the same exact head SHA. No queued or skipped result is being counted as success.
+
+### Regression failures identified from the complete job log
+
+The suite reached actual tests; the failures are not formatting-gate skips. Confirmed failing tests:
+
+1. About screen panel-count assertion: expected three `NeoBrutalistPanel` widgets but only two were built at the current scroll position. The About source contains three panels in a lazily built ListView (brand, developer links, privacy); test must assert visible content after scrolling rather than assume all lazy children are mounted.
+2. Settings shared-panel/accent/category workflow: RenderFlex overflowed by 85 pixels on the right. This is a real responsive UI defect to reproduce at the test's constrained viewport and fix in the Settings layout, not by suppressing the exception.
+3. Trash empty-state test timed out.
+4. Trash restore/persistence test timed out.
+5. Home saved-note responsive test failed to find the seeded note. The test currently requires the note card to be mounted without scrolling a CustomScrollView; inspect stream delivery and lazy sliver visibility before changing production query behavior.
+6. Home Stats dock navigation test timed out; the test binding then reported `!inTest` because the previous widget test exceeded the ten-minute test timeout. Verify route transition and teardown after fixing the preceding Home test.
+7. Tags create/persistence test reached the DB assertion but read zero rows.
+8. Tasks create/persistence test reached the DB assertion but read zero rows.
+
+The regression log reports repeated Drift debug warnings that the same database executor appears to have been opened by multiple `AppDatabase` instances. Stack traces point to `test/trash_screen_test.dart` database construction (including line 147). This is actionable and still unresolved. Do not hide the warning; audit executor ownership, test setup/teardown and any shared executor reuse. Each test should own one isolated in-memory executor and close its database after unmounting its widgets.
+
+### Source review at this head
+
+- Re-read `docs/FEATURE_SPECIFICATION.md` and `docs/UI_FUNCTIONALITY_AUDIT.md`.
+- Fetched and reviewed exact-head source for `home_screen.dart`, `tags_screen.dart`, `tasks_screen.dart`, `about_screen.dart`, `archive_insights_screen.dart`, `app/providers.dart`, `database.dart`, generated Drift source, and the affected About/Home/feature-workflow/Trash tests.
+- Home uses a Drift `StreamBuilder` over active notes; note cards are inside a lazy `SliverList`. The Stats dock callback is `context.go('/insights')`, and Archive Insights app-bar title is `Archive insights`.
+- Tags save callback awaits the dialog route completion then calls `databaseProvider.saveTag`; Tasks save callback awaits the dialog route completion then calls `AppDatabase.saveTask`. Database methods validate and write rows. The widget tests currently use route interaction and then query the DB; trace the actual dialog result and async save callback before modifying assertions.
+- About source contains three `NeoBrutalistPanel` widgets in a lazily built ListView. The panel-count failure is likely a test viewport/lazy-child assumption, not evidence that the privacy panel was removed.
+- Database schema remains version 6. No schema migration or user-data operation was performed.
+
+### Current build artifact for this exact SHA
+
+- Artifact ID: `16136402026`
+- Artifact name: `MindVaultArchive-debug-322-b507c3f7774d9d2de82e645c031ac2b07b769a7d`
+- Size: `100,768,069` bytes
+- Artifact SHA-256 digest (uploaded ZIP): `07153aa5644464c627857e6d5d969b5d5a430e084824a923b234fbcc7bf4d2e8`
+- Commit recorded in artifact metadata: `b507c3f7774d9d2de82e645c031ac2b07b769a7d`
+- Build log confirms `assembleDebug`, non-empty APK check, `installable=true`, build-info generation and artifact upload all succeeded.
+- [Artifact page](https://github.com/marufallammahim/MindVaultArchive/actions/runs/47990096699/artifacts/16136402026)
+
+### Warning status
+
+- **Riverpod/analyzer compatibility:** still emits warning during code generation. Resolved analyzer is 6.4.1 (generator language version 3.4.0) while Dart SDK language version is 3.14.0. `flutter analyze` itself is clean. Do not force analyzer 14.7.0 without checking compatibility with the pinned Riverpod generator/build_runner graph.
+- **Drift multiple-AppDatabase warning:** reproduced in regression logs, traced to Trash test database construction; root cause not yet isolated.
+- **Android Kotlin Gradle Plugin:** Flutter 3.50.0 warns that app module plus `file_picker` and `share_plus` apply KGP and may fail in future Flutter releases. APK currently builds. Check plugin release compatibility and migrate app to built-in Kotlin only as a coordinated, tested change.
+- **Dependency constraints:** Pub reports 72 packages with newer versions incompatible with current constraints; no blanket upgrade attempted.
+- **Actions/runtime and shell:** current APK job uses `actions/upload-artifact@v6`; inspect all workflow action versions and shell commands during the warning-remediation pass. Current artifact copy and checksum steps succeeded on the hosted Ubuntu runner; cross-platform shell portability has not yet been demonstrated.
+
+### Next implementation order
+
+1. Fix the two persistence workflows (Tags and Tasks) by tracing dialog completion and DB writes; keep persistence assertions.
+2. Fix Trash test async polling and isolate each in-memory Drift executor; ensure widget unmount and DB close happen on every path, including failure.
+3. Fix Home test's lazy sliver visibility and Stats route test teardown; confirm the actual production route remains correct.
+4. Fix Settings' 85-pixel narrow-width overflow in production UI and add a regression assertion at the failing viewport.
+5. Correct About test to verify the privacy panel after scrolling rather than counting unbuilt lazy children.
+6. Re-run all tests and inspect full logs; only then consider Drift warning remediation complete.
+7. Resolve Kotlin and Riverpod compatibility warnings in small dependency/platform steps.
+8. Re-run all three required workflows on the new identical latest SHA and verify a new APK artifact; this current artifact only validates `b507c3f7774d9d2de82e645c031ac2b07b769a7d`.
+
+Project remains incomplete. All-route accessibility/runtime acceptance, complete local-feature end-to-end coverage, actionable warning remediation, and physical-device install/screenshot QA remain open. External sync, collaboration, AI, OCR, biometrics, reminders, recurrence, calendar and habits remain not implemented/blocked as documented in the Feature Specification.
