@@ -824,7 +824,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
             borderRadius: BorderRadius.circular(5),
             border: selected ? Border.all(color: AppTheme.ink, width: 2) : null,
           ),
-          padding: const EdgeInsets.symmetric(vertical: 6),
+          padding: const EdgeInsets.symmetric(vertical: 3),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
