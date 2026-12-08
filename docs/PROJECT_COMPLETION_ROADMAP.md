@@ -1282,3 +1282,46 @@ The push-triggered workflows started on `0d79a07...` before the formatter bot co
 - Drift multi-AppDatabase lifecycle warning, Riverpod analyzer/Dart compatibility warning, Kotlin/Gradle warnings and full local-feature acceptance remain open. No broad dependency upgrade, production behavior change, schema migration or external provider integration was attempted in this run.
 
 Project completion remains unverified; physical-device QA is separately outstanding.
+
+
+
+## Scheduled run — 2026-12-08: formatted-head regression review and targeted UI fixes
+
+### Exact head and workflow evidence
+
+- Branch head at validation: `cf90610ddab9bb882b394155a24efca39ed6a4e9`.
+- Recent history confirms formatter bot commit `f2ffa7e13f25522351e1d14b6edb63f3921d45af` (`style: format Dart source and tests`) is an ancestor of this head. The feature branch now has formatted Dart sources and tests.
+- Exact-SHA workflows on `cf90610...`:
+  - Code Check run `47769049715`, job `146460853613`: **SUCCESS**. Dependency resolution, Drift/Riverpod generation, generated-source verification, Dart formatting and `flutter analyze` all passed.
+  - Regression Tests run `47769049710`, job `146460853614`: **FAILURE** in the full Flutter test command after formatting and generated-source checks passed.
+  - Android APK Artifact run `47769049700`, job `146460853837`: **SUCCESS**. Debug APK build, installability metadata verification and artifact upload passed. Artifact `16037568695`, name `MindVaultArchive-debug-319-cf90610ddab9bb882b394155a24efca39ed6a4e9`, size 100,768,151 bytes, not expired.
+  - Formatter run `47769049656`, job `146460853318`: **SUCCESS**.
+- The regression log confirms the suite now gets past formatting and runs tests. It records at least these failures: About panel-count expectation; Home saved-note rendering; Home Stats navigation test timeout followed by test-binding `!inTest`; Tags persistence assertion; Tasks persistence assertion; and repeated small bottom-dock RenderFlex overflows at `tasks_screen.dart:828`. The log summary says eight failures, so remaining failures beyond the visible four-item summary still need full-log triage.
+- No test assertion was weakened and no user data, secrets, database migration or main-branch content was changed.
+
+### Targeted corrections committed after the failing validation
+
+- `lib/features/tasks/presentation/tasks_screen.dart`: reduced the task bottom-dock vertical padding from 6 to 3 pixels. The 66-pixel dock's own vertical padding left a 52-pixel inner height, while the selected dock item's vertical padding plus icon, gap and label exceeded the constrained 35-pixel child height. This is a minimal layout correction; actions and navigation are unchanged.
+- `test/about_screen_test.dart`: updated the expected NeoBrutalistPanel count from two to three, matching the current AboutScreen source, which has separate brand, developer-links and privacy panels. All text, clipboard, and privacy assertions remain.
+
+Commits:
+- `3fa2106dd498ca6506978599024db88e4f729a58` — task dock overflow correction.
+- `854c8c3f4fa34981dd3381d7103d2f0cd366f917` — About screen panel-count test synchronization.
+
+### Remaining regression investigation
+
+- Home note test seeds a real Drift row but does not observe the expected note within its fake-clock polling loop. Inspect StreamBuilder delivery and native Drift executor scheduling; do not replace the persistence assertion with a weaker widget-only assertion.
+- Stats dock test timed out despite the expected /insights route being configured. Inspect the Home bottom-navigation callback and route transition/test harness together.
+- Tags and Tasks widget workflows find the entered item in the UI but their immediate database read returns an empty list. Trace dialog route completion, async save callbacks and database executor lifecycle; preserve end-to-end persistence assertions.
+- Task dock overflow is now addressed in source, but needs a fresh exact-head test run.
+- The complete regression log reports eight failures; fetch the full job log on the next pass and account for every failing test before declaring the suite healthy.
+
+### Theme, platform and release acceptance
+
+- Four persisted presets (Light, Dark, AMOLED, Monochrome OLED) and their source tests are present. The current Code Check validates analyzer only; the theme/widget tests still require successful regression execution.
+- No Kotlin implementation is justified by a measured Android-specific workload or benchmark; Flutter/Dart remains the UI and shared domain engine.
+- External AI, sync, collaboration, OCR, biometrics, encryption, reminders, recurrence, calendar and habits remain explicitly partial/not implemented pending real provider/platform support and privacy consent.
+- All-route interaction/accessibility acceptance, physical-device installation and screenshot comparison remain outstanding. The APK workflow's installable metadata is not a substitute for physical-device QA.
+- The three required workflows must be rechecked against the new branch head created by the targeted fixes and this roadmap update. Results from `cf90610...` do not validate later commits.
+
+Project remains incomplete and is not release-ready.
