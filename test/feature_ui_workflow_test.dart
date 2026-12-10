@@ -300,10 +300,9 @@ void main() {
     expect(find.text('New tag'), findsNothing);
     await _waitForDatabase(
       tester,
-      () async =>
-          (await database.select(database.tags).get()).any(
-            (tag) => tag.name == 'Research',
-          ),
+      () async => (await database.select(database.tags).get()).any(
+        (tag) => tag.name == 'Research',
+      ),
     );
 
     final tags =
@@ -345,10 +344,9 @@ void main() {
     expect(find.text('New task'), findsNothing);
     await _waitForDatabase(
       tester,
-      () async =>
-          (await database.select(database.tasks).get()).any(
-            (task) => task.title == 'Test task',
-          ),
+      () async => (await database.select(database.tasks).get()).any(
+        (task) => task.title == 'Test task',
+      ),
     );
 
     final tasks =
