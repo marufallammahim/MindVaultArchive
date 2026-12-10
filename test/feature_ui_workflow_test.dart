@@ -27,6 +27,21 @@ Future<void> _pumpUntil(
   fail('Timed out waiting for the widget workflow to complete.');
 }
 
+Future<void> _waitForDatabase(
+  WidgetTester tester,
+  Future<bool> Function() condition, {
+  int attempts = 40,
+}) async {
+  final persisted = await tester.runAsync(() async {
+    for (var attempt = 0; attempt < attempts; attempt++) {
+      if (await condition()) return true;
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    return false;
+  });
+  expect(persisted, isTrue, reason: 'The database write did not complete.');
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -281,9 +296,16 @@ void main() {
     await tester.pump(const Duration(milliseconds: 150));
     await tester.enterText(find.byType(TextField), 'Research');
     await tester.tap(find.text('Save'));
-    await _pumpUntil(tester, () => find.text('Research').evaluate().isNotEmpty);
+    await tester.pumpAndSettle();
+    expect(find.text('New tag'), findsNothing);
+    await _waitForDatabase(
+      tester,
+      () async =>
+          (await database.select(database.tags).get()).any(
+            (tag) => tag.name == 'Research',
+          ),
+    );
 
-    await tester.pump();
     final tags =
         await tester.runAsync(() => database.select(database.tags).get()) ??
         <Tag>[];
@@ -319,12 +341,16 @@ void main() {
     await tester.pump(const Duration(milliseconds: 150));
     await tester.enterText(find.byType(TextField).first, 'Test task');
     await tester.tap(find.text('Save'));
-    await _pumpUntil(
+    await tester.pumpAndSettle();
+    expect(find.text('New task'), findsNothing);
+    await _waitForDatabase(
       tester,
-      () => find.text('Test task').evaluate().isNotEmpty,
+      () async =>
+          (await database.select(database.tasks).get()).any(
+            (task) => task.title == 'Test task',
+          ),
     );
 
-    await tester.pump();
     final tasks =
         await tester.runAsync(() => database.select(database.tasks).get()) ??
         <VaultTask>[];
@@ -339,13 +365,22 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'Updated task');
     await tester.enterText(find.byType(TextField).at(1), 'Updated details');
     await tester.tap(find.text('Save'));
-    await _pumpUntil(
+    await tester.pumpAndSettle();
+    expect(find.text('Edit task'), findsNothing);
+    await _waitForDatabase(
       tester,
-      () => find.text('Updated task').evaluate().isNotEmpty,
+      () async =>
+          (await database.select(database.tasks).getSingle()).title ==
+          'Updated task',
     );
 
     await tester.tap(find.byTooltip('Mark complete'));
     await tester.pumpAndSettle();
+    await _waitForDatabase(
+      tester,
+      () async =>
+          (await database.select(database.tasks).getSingle()).isCompleted,
+    );
     final completed = await tester.runAsync(
       () => database.select(database.tasks).getSingle(),
     );
